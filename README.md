@@ -140,6 +140,24 @@ After starting the services, you can access:
 - N8N: http://localhost:5678
 - Supabase Dashboard: http://localhost:8000
 - Supabase URL from within N8N: http://host.docker.internal:8000
+- Evolution API: http://localhost:8080
+
+## Evolution API
+
+This project now includes the [Evolution API](https://github.com/evolution-apis/evolution-api), which allows you to connect to WhatsApp.
+
+### Configuration
+
+To use the Evolution API, you need to configure the following environment variables in your `.env` file:
+
+- `AUTHENTICATION_API_KEY`: Your API key for the Evolution API.
+- `DATABASE_ENABLED`: Set to `true` to enable database integration.
+- `DATABASE_PROVIDER`: The database provider (e.g., `postgresql`).
+- `DATABASE_CONNECTION_URI`: The connection URI for your database.
+- `CACHE_REDIS_ENABLED`: Set to `true` to enable Redis cache.
+- `CACHE_REDIS_URI`: The URI for your Redis instance.
+
+For more details on the available environment variables, see the [Evolution API documentation](https://doc.evolution-api.com/en/enviroment-variables).
 
 ## Troubleshooting
 

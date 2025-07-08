@@ -1,6 +1,10 @@
+version: '3.9'
+
 volumes:
   n8n_storage:
   postgres_storage:
+  evolution_instances:
+  redis_storage:
 
 networks:
   n8n-network:
@@ -13,7 +17,7 @@ x-n8n: &service-n8n
   environment:
     - DB_TYPE=postgresdb
     - DB_POSTGRESDB_HOST=${N8N_POSTGRES_HOST}
-    - DB_POSTGRESDB_PORT=${N8N_POSTGRES_PORT} # Inside the container, we use the default port for postgres
+    - DB_POSTGRESDB_PORT=${N8N_POSTGRES_PORT}
     - DB_POSTGRESDB_USER=${N8N_POSTGRES_USER}
     - DB_POSTGRESDB_PASSWORD=${N8N_POSTGRES_PASSWORD}
     - DB_POSTGRESDB_DATABASE=${N8N_POSTGRES_DB}
@@ -23,6 +27,9 @@ x-n8n: &service-n8n
     - N8N_USER_MANAGEMENT_JWT_SECRET=${N8N_USER_MANAGEMENT_JWT_SECRET}
     - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
     - N8N_RUNNERS_ENABLED=true
+    # Evolution API Integration
+    - N8N_EVOLUTION_API_BASE_URL=http://evolution-api:8080
+    - N8N_EVOLUTION_API_KEY=${AUTHENTICATION_API_KEY}
 
 services:
   postgres:
@@ -45,6 +52,35 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  redis:
+    image: redis:7
+    container_name: evolution_redis
+    restart: always
+    networks:
+      - n8n-network
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_storage:/data
+
+  evolution-api:
+    image: atendai/evolution-api:v2.1.1
+    container_name: evolution_api
+    restart: always
+    networks:
+      - n8n-network
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
   n8n-import:
     <<: *service-n8n
@@ -76,6 +112,8 @@ services:
         condition: service_healthy
       n8n-import:
         condition: service_completed_successfully
+      evolution-api:
+        condition: service_started
     networks:
       - n8n-network
       - supabase-network
