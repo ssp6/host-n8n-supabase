@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
 Project management script that provides various utility commands.
-Run with `python -m main [command]` from the project root.
+Run with `python -m script [command]` from the project root.
 """
 
 import argparse
@@ -21,7 +21,18 @@ def main():
     env_path = Path('.') / '.env'
     load_dotenv(dotenv_path=env_path)
 
-    parser = argparse.ArgumentParser(description="Project management commands")
+    parser = argparse.ArgumentParser(
+        description="N8N + Supabase + Cloudflare Tunnel Management",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  python -m script init              # Initialize the project
+  python -m script start             # Start all services
+  python -m script stop              # Stop all services
+  python -m script cloudflare setup  # Setup Cloudflare Tunnel
+  python -m script cloudflare quick  # Quick temporary tunnel
+        """
+    )
     subparsers = parser.add_subparsers(dest="command", help="Command to run")
 
     # Register commands
@@ -32,6 +43,15 @@ def main():
     subparsers.add_parser("stop", help="Stop the project")
     subparsers.add_parser("update", help="Update the project")
     subparsers.add_parser("reset", help="Reset the project by deleting all data")
+
+    # Cloudflare tunnel commands
+    cloudflare_parser = subparsers.add_parser("cloudflare", help="Cloudflare Tunnel management")
+    cloudflare_parser.add_argument(
+        "action",
+        choices=["setup", "quick", "start", "stop", "status", "login"],
+        help="Cloudflare action to perform"
+    )
+    cloudflare_parser.add_argument("--daemon", action="store_true", help="Run as daemon service")
 
     args = parser.parse_args()
 
@@ -50,6 +70,22 @@ def main():
         update()
     elif args.command == "reset":
         reset()
+    elif args.command == "cloudflare":
+        # Import cloudflare module
+        from scripts import cloudflare_tunnel
+
+        if args.action == "setup":
+            cloudflare_tunnel.setup()
+        elif args.action == "quick":
+            cloudflare_tunnel.quick_tunnel()
+        elif args.action == "start":
+            cloudflare_tunnel.start_tunnel(daemon=args.daemon)
+        elif args.action == "stop":
+            cloudflare_tunnel.stop_tunnel()
+        elif args.action == "status":
+            cloudflare_tunnel.show_status()
+        elif args.action == "login":
+            cloudflare_tunnel.login()
     else:
         parser.print_help()
         return 1

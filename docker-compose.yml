@@ -50,6 +50,7 @@ services:
     <<: *service-n8n
     hostname: n8n-import
     container_name: n8n-import
+    restart: "no"
     entrypoint: /bin/sh
     command:
       - "-c"
@@ -81,3 +82,9 @@ services:
       - supabase-network
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ['CMD-SHELL', 'wget --spider -q http://localhost:5678/healthz || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
